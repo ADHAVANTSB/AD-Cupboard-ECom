@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <rect width="40" height="40" rx="9" fill="#292a28"/>
+  <g fill="#b47544">
+    <path d="M9 10h5v20H9z" transform="skewX(-9)" opacity=".8"/>
+    <path d="M18 7h5v23h-5z" transform="skewX(-9)"/>
+    <path d="M27 13h5v17h-5z" transform="skewX(-9)" opacity=".55"/>
+  </g>
+</svg>
