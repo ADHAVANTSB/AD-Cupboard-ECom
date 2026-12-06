@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import {
   DIMENSION_RANGES,
   MATERIALS,
@@ -8,7 +7,7 @@ import {
   SHELF_RANGE,
   type RangeSpec,
 } from '../domain/config'
-import type { Configuration, LegType, MaterialId, Thickness } from '../domain/types'
+import type { Configuration, LegType, Thickness } from '../domain/types'
 import NumberStepper from './NumberStepper.vue'
 import RangeField from './RangeField.vue'
 
@@ -34,10 +33,6 @@ const legs: Array<{ id: LegType; label: string }> = [
 ]
 
 const thicknessOptions: Thickness[] = [18, 25]
-
-const materialSwatchClass = computed(() => {
-  return (id: MaterialId) => (id === 'natural-oak' || id === 'walnut' ? 'wood-swatch' : '')
-})
 
 function patch(change: Partial<Configuration>): void {
   emit('change', { ...props.config, ...change })
@@ -101,6 +96,10 @@ function setDimension(key: 'width' | 'height' | 'depth', value: number): void {
         />
       </div>
 
+      <p v-if="validationError" class="validation-message" role="alert">
+        {{ validationError }}
+      </p>
+
       <div class="field-block">
         <span class="field-label">Board thickness</span>
         <div class="choice-grid" role="group" aria-label="Board thickness">
@@ -118,14 +117,6 @@ function setDimension(key: 'width' | 'height' | 'depth', value: number): void {
           </button>
         </div>
       </div>
-
-      <p v-if="validationError" class="validation-message" role="alert">
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="8" cy="8" r="6.4" />
-          <path d="M8 4.5v4M8 11.2v.1" />
-        </svg>
-        {{ validationError }}
-      </p>
     </section>
 
     <section class="config-section" aria-labelledby="finish-heading">
@@ -135,8 +126,8 @@ function setDimension(key: 'width' | 'height' | 'depth', value: number): void {
       </div>
 
       <div class="field-block">
-        <span class="field-label">Material</span>
-        <div class="material-grid" role="group" aria-label="Material">
+        <span class="field-label">Material &amp; finish</span>
+        <div class="material-grid" role="group" aria-label="Material & finish">
           <button
             v-for="material in MATERIALS"
             :key="material.id"
@@ -144,28 +135,30 @@ function setDimension(key: 'width' | 'height' | 'depth', value: number): void {
             class="material-option"
             :class="{ 'is-active': config.material === material.id }"
             :aria-pressed="config.material === material.id"
+            :aria-label="material.name"
             @click="patch({ material: material.id })"
           >
             <span
-              class="material-swatch"
-              :class="materialSwatchClass(material.id)"
-              :style="{ '--swatch': material.swatch }"
+              class="material-chip"
+              :style="{ background: material.swatch }"
               aria-hidden="true"
-            >
-              <svg v-if="config.material === material.id" viewBox="0 0 14 14"><path d="m3 7 2.6 2.6L11 4.4" /></svg>
-            </span>
+            />
             <span class="material-name">{{ material.name }}</span>
           </button>
         </div>
       </div>
 
       <div class="switch-row">
-        <span class="field-label">Back panel</span>
+        <div class="switch-copy">
+          <strong>Back panel</strong>
+          <small>Clean finish &amp; added stability</small>
+        </div>
         <button
           type="button"
           class="switch"
           role="switch"
           :aria-checked="config.backPanel"
+          :class="{ 'is-on': config.backPanel }"
           aria-label="Back panel"
           @click="patch({ backPanel: !config.backPanel })"
         >

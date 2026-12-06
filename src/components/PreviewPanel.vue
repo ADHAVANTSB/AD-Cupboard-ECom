@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { MATERIAL_BY_ID, formatDimension } from '../domain/config'
 import type { BomRow, Configuration, Part } from '../domain/types'
 import Viewer3D from './Viewer3D.vue'
@@ -25,6 +25,13 @@ function resetCamera(): void {
   viewer.value?.resetCamera()
 }
 
+function onViewKeydown(event: KeyboardEvent): void {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+  event.preventDefault()
+  view.value = event.key === 'Home' ? '3d' : event.key === 'End' ? 'drawing' : view.value === '3d' ? 'drawing' : '3d'
+  nextTick(() => document.getElementById(`preview-tab-${view.value}`)?.focus())
+}
+
 function snapshot(): string | null {
   return viewer.value?.snapshot() ?? null
 }
@@ -35,33 +42,46 @@ defineExpose({ snapshot })
 <template>
   <div class="preview-panel">
     <div class="preview-toolbar">
-      <div class="live-label">
-        <span class="live-dot" aria-hidden="true"></span>
-        <span>Live preview</span>
+      <div class="preview-title">
+        <span class="live-label">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Live preview</span>
+        </span>
+        <span class="toolbar-divider" aria-hidden="true"></span>
+        <div class="view-switch" role="tablist" aria-label="Preview mode" @keydown="onViewKeydown">
+          <button
+            id="preview-tab-3d"
+            type="button"
+            role="tab"
+            aria-controls="preview-panel-3d"
+            :tabindex="view === '3d' ? 0 : -1"
+            :aria-selected="view === '3d'"
+            :class="{ 'is-active': view === '3d' }"
+            @click="view = '3d'"
+          >
+            3D
+          </button>
+          <button
+            id="preview-tab-drawing"
+            type="button"
+            role="tab"
+            aria-controls="preview-panel-drawing"
+            :tabindex="view === 'drawing' ? 0 : -1"
+            :aria-selected="view === 'drawing'"
+            :class="{ 'is-active': view === 'drawing' }"
+            @click="view = 'drawing'"
+          >
+            Drawing
+          </button>
+        </div>
       </div>
-      <span class="toolbar-divider" aria-hidden="true"></span>
-      <div class="view-switch" role="tablist" aria-label="Preview mode">
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="view === '3d'"
-          :class="{ 'is-active': view === '3d' }"
-          @click="view = '3d'"
-        >
-          3D
-        </button>
-        <button
-          type="button"
-          role="tab"
-          :aria-selected="view === 'drawing'"
-          :class="{ 'is-active': view === 'drawing' }"
-          @click="view = 'drawing'"
-        >
-          Drawing
-        </button>
-      </div>
-      <div class="toolbar-right">
-        <span class="dimension-pill">{{ dimensionsLabel }}</span>
+      <div class="preview-tools">
+        <span class="dimension-pill">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M3 5.5h14M3 14.5h14M5 3v5m10-5v5m-10 3v5m10-5v5" />
+          </svg>
+          {{ dimensionsLabel }}
+        </span>
         <button
           v-if="view === '3d'"
           type="button"
@@ -79,22 +99,38 @@ defineExpose({ snapshot })
     </div>
 
     <div class="preview-body">
-      <div class="model-stage" v-show="view === '3d'">
+      <div
+        v-show="view === '3d'"
+        id="preview-panel-3d"
+        class="model-stage"
+        role="tabpanel"
+        aria-labelledby="preview-tab-3d"
+      >
         <Viewer3D
           ref="viewer"
           :config="config"
           :parts="parts"
           :active="view === '3d'"
         />
-        <span class="corner corner-tl" aria-hidden="true"></span>
-        <span class="corner corner-tr" aria-hidden="true"></span>
-        <span class="corner corner-bl" aria-hidden="true"></span>
-        <span class="corner corner-br" aria-hidden="true"></span>
-        <div class="model-caption">ADHAVAN <span>/ SERIES 01</span></div>
-        <div class="stage-hint">Drag to rotate · Scroll to zoom</div>
+        <span class="stage-corner stage-corner--left" aria-hidden="true"></span>
+        <span class="stage-corner stage-corner--right" aria-hidden="true"></span>
+        <div class="model-caption">
+          <span class="caption-line" aria-hidden="true"></span>
+          <span>ADHAVAN / SERIES 01</span>
+        </div>
+        <div class="stage-hint">
+          <span class="mouse-icon" aria-hidden="true"></span>
+          Drag to rotate <span class="hint-separator">·</span> Scroll to zoom
+        </div>
       </div>
 
-      <div class="drawing-stage" v-show="view === 'drawing'">
+      <div
+        v-show="view === 'drawing'"
+        id="preview-panel-drawing"
+        class="drawing-stage"
+        role="tabpanel"
+        aria-labelledby="preview-tab-drawing"
+      >
         <DrawingView :config="config" :parts="parts" />
       </div>
     </div>
@@ -108,48 +144,49 @@ defineExpose({ snapshot })
       </div>
       <button
         type="button"
-        class="parts-toggle"
+        class="bom-toggle"
         :aria-expanded="showBom"
         aria-controls="parts-list"
         @click="showBom = !showBom"
       >
-        View parts list
-        <svg viewBox="0 0 14 14" aria-hidden="true" :class="{ 'is-open': showBom }">
-          <path d="m3 5 4 4 4-4" />
+        {{ showBom ? 'Hide' : 'View' }} parts list
+        <svg viewBox="0 0 16 16" aria-hidden="true" :class="{ 'chevron-open': showBom }">
+          <path d="m4 6 4 4 4-4" />
         </svg>
       </button>
     </div>
 
-    <div id="parts-list" class="bom-panel" :class="{ 'is-open': showBom }" :aria-hidden="!showBom">
-      <div class="bom-inner">
-        <div class="bom-head">
+    <div v-if="showBom" id="parts-list" class="bom-panel">
+      <div class="bom-panel__heading">
+        <div>
           <span class="eyebrow">Production preview</span>
-          <span class="bom-count">{{ totalParts }} parts · millimetres</span>
+          <h3>Parts list</h3>
         </div>
-        <div class="bom-scroll">
-          <table class="bom-table">
-            <thead>
-              <tr>
-                <th scope="col">Part</th>
-                <th scope="col" class="num">Qty</th>
-                <th scope="col" class="num">Width</th>
-                <th scope="col" class="num">Height</th>
-                <th scope="col" class="num">Depth</th>
-                <th scope="col">Material</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in bom" :key="row.key">
-                <td>{{ row.label }}</td>
-                <td class="num">{{ row.quantity }}</td>
-                <td class="num">{{ formatDimension(row.width) }}</td>
-                <td class="num">{{ formatDimension(row.height) }}</td>
-                <td class="num">{{ formatDimension(row.depth) }}</td>
-                <td class="muted">{{ row.materialLabel }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <span>{{ totalParts }} parts · {{ bom.length }} unique</span>
+      </div>
+      <div class="bom-table-wrap">
+        <table class="bom-table">
+          <thead>
+            <tr>
+              <th scope="col">Part</th>
+              <th scope="col" class="num">Qty</th>
+              <th scope="col" class="num">Width</th>
+              <th scope="col" class="num">Height</th>
+              <th scope="col" class="num">Depth / thickness</th>
+              <th scope="col">Material</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in bom" :key="row.key">
+              <td>{{ row.label }}</td>
+              <td class="num">{{ row.quantity }}</td>
+              <td class="num">{{ formatDimension(row.width) }}</td>
+              <td class="num">{{ formatDimension(row.height) }}</td>
+              <td class="num">{{ formatDimension(row.depth) }}</td>
+              <td class="muted">{{ row.materialLabel }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>

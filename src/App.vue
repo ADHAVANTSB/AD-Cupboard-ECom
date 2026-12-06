@@ -185,7 +185,7 @@ onBeforeUnmount(() => window.clearTimeout(toastTimer))
 
 <template>
   <div class="app-shell">
-    <TopBar :saved-id="savedId" :shared="readOnly" @share="copyShareLink" />
+    <TopBar :saved-id="savedId" @share="copyShareLink" />
 
     <main class="workspace">
       <div class="config-column">

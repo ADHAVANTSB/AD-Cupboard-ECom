@@ -1,7 +1,6 @@
 <script setup lang="ts">
 defineProps<{
   savedId: string | null
-  shared: boolean
 }>()
 
 defineEmits<{
@@ -31,12 +30,10 @@ const baseUrl = import.meta.env.BASE_URL
     </nav>
 
     <div class="top-actions">
-      <div v-if="savedId" class="save-state" :title="shared ? 'You are viewing a shared design' : 'Saved in this browser'">
+      <div v-if="savedId" class="save-state" title="Saved in this browser">
         <span class="save-dot" aria-hidden="true"></span>
-        <span class="save-id">{{ savedId }}</span>
-        <span class="save-label">{{ shared ? 'Shared' : 'Saved' }}</span>
+        <span class="save-id">Project {{ savedId }}</span>
       </div>
-      <span v-else class="draft-state">Local draft</span>
       <button
         v-if="savedId"
         class="top-icon-btn"

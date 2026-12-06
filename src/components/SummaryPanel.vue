@@ -20,78 +20,64 @@ defineEmits<{
   (event: 'export-dxf'): void
 }>()
 
-const saveLabel = computed(() => (props.savedId ? 'Update project' : 'Save project'))
+const saveLabel = computed(() => (props.savedId ? 'Save changes' : 'Save project'))
 const busy = computed(() => props.exporting !== null)
+const baseUrl = import.meta.env.BASE_URL
 </script>
 
 <template>
   <div class="summary-card">
     <section class="summary-project">
-      <div class="summary-block">
-        <label class="field-label" for="project-name">Project name</label>
-        <input
-          id="project-name"
-          class="text-input"
-          type="text"
-          :value="projectName"
-          maxlength="80"
-          placeholder="e.g. Living Room Shelving"
-          :disabled="readOnly"
-          @input="$emit('update:projectName', ($event.target as HTMLInputElement).value)"
-        />
-      </div>
+      <label class="summary-eyebrow" for="project-name">Project name</label>
+      <input
+        id="project-name"
+        class="project-name-input"
+        type="text"
+        :value="projectName"
+        maxlength="80"
+        placeholder="e.g. Living Room Shelving"
+        :disabled="readOnly"
+        @input="$emit('update:projectName', ($event.target as HTMLInputElement).value)"
+      />
 
-      <button v-if="!readOnly" type="button" class="save-btn" @click="$emit('save')">
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M3 2.5h7l3 3v8H3zM5.5 2.5v4h5v-4M5.5 10.5h5" />
-        </svg>
+      <button v-if="!readOnly" type="button" class="project-save-button" @click="$emit('save')">
         {{ saveLabel }}
       </button>
 
-      <div v-if="savedId" class="saved-block">
-        <span class="mini-label">{{ readOnly ? 'Shared project' : 'Project link' }}</span>
-        <strong class="saved-id">{{ savedId }}</strong>
-        <div class="saved-link-row">
-          <code>/project/{{ savedId }}</code>
-          <button type="button" class="copy-link" @click="$emit('copy')">Copy link</button>
-        </div>
+      <div v-if="savedId" class="project-share-info">
+        <span class="summary-eyebrow">Project ID</span>
+        <strong>{{ savedId }}</strong>
+        <a :href="`${baseUrl}project/${savedId}`" @click.prevent="$emit('copy')">/project/{{ savedId }}</a>
+        <button type="button" class="copy-link" @click="$emit('copy')">Copy link</button>
       </div>
-      <p v-if="readOnly" class="read-only-note">
-        This is a read-only view. Use “Continue editing” to start your own version.
-      </p>
-
-      <p v-if="!readOnly" class="local-note">
-        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.8 10 3.5v3c0 2-1.7 3.4-4 4.2-2.3-.8-4-2.2-4-4.2v-3z" /></svg>
-        Saved privately in this browser
-      </p>
     </section>
 
-    <section class="summary-price">
-      <div class="price-heading">
+    <div class="summary-top">
+      <div>
         <span class="summary-eyebrow">Estimated total</span>
-        <span
-          class="info-dot"
-          title="Preliminary estimate based on materials and hardware. Final pricing is confirmed at order."
-          aria-label="Preliminary estimate based on materials and hardware"
-          role="img"
-        >
-          i
-        </span>
+        <div class="price-value" aria-live="polite">{{ formatEUR(price.total) }}</div>
       </div>
-      <div class="price-value" aria-live="polite">{{ formatEUR(price.total) }}</div>
-      <p class="price-caption">Preliminary estimate based on materials and hardware.</p>
-      <div class="lead-time">
-        <svg viewBox="0 0 18 18" aria-hidden="true">
-          <circle cx="9" cy="9" r="6.8" />
-          <path d="M9 5.2V9l2.6 1.7" />
-        </svg>
-        <span>Made to order · Ships in 3–4 weeks</span>
-      </div>
-    </section>
+      <span
+        class="info-dot"
+        title="Preliminary estimate based on materials and hardware. Final pricing is confirmed at order."
+        aria-label="Preliminary estimate based on materials and hardware"
+        role="img"
+      >
+        i
+      </span>
+    </div>
+    <div class="summary-meta">
+      <span>Made to order</span>
+      <span class="footer-dot" aria-hidden="true">·</span>
+      <span>Ships in 3–4 weeks</span>
+    </div>
 
     <section class="summary-files">
-      <span class="summary-eyebrow">Project files</span>
-      <div class="export-list">
+      <div class="export-heading">
+        <span class="summary-eyebrow">Project files</span>
+        <h2>Export</h2>
+      </div>
+      <div class="export-actions">
         <button
           type="button"
           class="export-btn"
@@ -99,11 +85,7 @@ const busy = computed(() => props.exporting !== null)
           @click="$emit('export-pdf')"
         >
           <span class="file-badge">PDF</span>
-          <span class="export-copy">
-            <strong>{{ exporting === 'pdf' ? 'Preparing PDF…' : 'Download PDF' }}</strong>
-            <small>Plans, elevations &amp; cut list</small>
-          </span>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.8 7.5 8 10.7l3.2-3.2M3 13.5h10" /></svg>
+          {{ exporting === 'pdf' ? 'Preparing…' : 'Download PDF' }}
         </button>
 
         <button
@@ -113,15 +95,10 @@ const busy = computed(() => props.exporting !== null)
           @click="$emit('export-dxf')"
         >
           <span class="file-badge">DXF</span>
-          <span class="export-copy">
-            <strong>{{ exporting === 'dxf' ? 'Preparing DXF…' : 'Export DXF' }}</strong>
-            <small>1:1 CAD elevations</small>
-          </span>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.8 7.5 8 10.7l3.2-3.2M3 13.5h10" /></svg>
+          {{ exporting === 'dxf' ? 'Preparing…' : 'Export DXF' }}
         </button>
       </div>
       <p v-if="exportError" class="export-error" role="alert">{{ exportError }}</p>
-      <p class="file-note">Files are generated on your device. Nothing is uploaded.</p>
     </section>
   </div>
 </template>
